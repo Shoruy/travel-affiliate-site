@@ -137,15 +137,40 @@ class TestBuildInTempDir(unittest.TestCase):
             blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', txt, re.S)
             self.assertEqual(len(blocks), 2, page.name)
             bc = next(json.loads(b) for b in blocks if '"BreadcrumbList"' in b)
-            self.assertEqual([i['position'] for i in bc['itemListElement']], [1, 2])
+            positions = [i['position'] for i in bc['itemListElement']]
+            self.assertEqual(positions, list(range(1, len(positions) + 1)))
 
     def test_sitemap_and_robots(self):
         sitemap = (self.tmp / 'dist' / 'sitemap.xml').read_text(encoding='utf-8')
         locs = re.findall(r'<loc>([^<]+)</loc>', sitemap)
-        self.assertEqual(len(locs), 24)  # индекс + 23 парка
+        hubs = list((self.tmp / 'dist' / 'woj').glob('*.html'))
+        self.assertEqual(len(hubs), 11)
+        self.assertEqual(len(locs), 24 + len(hubs))  # индекс + 23 парка + хабы
         self.assertTrue(all(l.startswith('https://example.pl/') for l in locs))
         robots = (self.tmp / 'dist' / 'robots.txt').read_text(encoding='utf-8')
         self.assertIn('Sitemap: https://example.pl/sitemap.xml', robots)
+
+    def test_region_hubs(self):
+        hubs = sorted((self.tmp / 'dist' / 'woj').glob('*.html'))
+        self.assertEqual(len(hubs), 11)
+        total = 0
+        for hub in hubs:
+            txt = hub.read_text(encoding='utf-8')
+            listed = re.findall(r'href="\.\./park/([^"]+)"', txt)
+            self.assertTrue(listed, hub.name)
+            total += len(listed)
+            for h in listed:
+                self.assertTrue((self.tmp / 'dist' / 'park' / h).exists(), f'{hub.name} -> {h}')
+            self.assertIn('<link rel="canonical" href="https://example.pl/woj/', txt)
+        self.assertEqual(total, 23)  # каждый парк ровно в одном хабе
+
+    def test_park_breadcrumb_has_region(self):
+        page = self.tmp / 'dist' / 'park' / 'bialowieza.html'
+        txt = page.read_text(encoding='utf-8')
+        blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', txt, re.S)
+        bc = next(json.loads(b) for b in blocks if '"BreadcrumbList"' in b)
+        self.assertEqual([i['position'] for i in bc['itemListElement']], [1, 2, 3])
+        self.assertIn('podlaskie', bc['itemListElement'][1]['name'])
 
     def test_project_dist_untouched(self):
         # тест собирал только в tempdir: рабочий dist/ проекта не пересобирался

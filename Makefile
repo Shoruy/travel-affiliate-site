@@ -9,6 +9,8 @@ test:
 build:
 	$(PYTHON) scripts/collect_parks.py
 	$(PYTHON) scripts/normalize_parks.py
+	$(PYTHON) scripts/collect_voivodeships.py
+	$(PYTHON) scripts/merge_voivodeships.py
 	$(PYTHON) scripts/build_site.py
 
 clean:

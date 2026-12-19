@@ -1,26 +1,38 @@
-"""Сборка статического каталога нацпарков Польши из research/parks_clean.csv.
+"""Сборка статического каталога нацпарков Польши из research/parks_enriched.csv.
 
-Один тип страницы (правило флоу 7 дней): H1 = название парка, JSON-LD TouristAttraction,
-блок «как добраться» (место/координаты) и блок «следующий шаг» под офферы (ссылки пока
-плейсхолдеры без рефок). Пишет dist/index.html и dist/park/<slug>.html.
+Один тип страницы парка (правило флоу 7 дней): H1 = название парка, JSON-LD
+TouristAttraction + BreadcrumbList, блок «как добраться» (место/координаты) и блок
+«следующий шаг» под офферы (ссылки пока плейсхолдеры без рефок).
+Плюс хабы по воеводствам: dist/woj/<slug>.html со списком парков региона.
+Пишет dist/index.html, dist/park/<slug>.html, dist/woj/<slug>.html, sitemap.xml, robots.txt.
 """
 import csv
 import html
 import json
 import sys
+from collections import OrderedDict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / 'research' / 'parks_clean.csv'
+SRC = ROOT / 'research' / 'parks_enriched.csv'
+FALLBACK_SRC = ROOT / 'research' / 'parks_clean.csv'
 DIST = ROOT / 'dist'
 SITE_URL = 'https://example.pl'
 SITE_NAME = 'Parki narodowe w Polsce'
 
 OFFERS = [
-    ('Noclegi w pobliżu parku', 'Booking.com', '#'),
-    ('Wycieczki i bilety', 'GetYourGuide', '#'),
-    ('Wynajem auta', 'DiscoverCars', '#'),
+    ('Noclegi w pobliżu parku', 'Booking.com'),
+    ('Wycieczki i bilety', 'GetYourGuide'),
+    ('Wynajem auta', 'DiscoverCars'),
 ]
+
+VOIV_LABEL = {
+    'malopolskie': 'małopolskie', 'podlaskie': 'podlaskie', 'pomorskie': 'pomorskie',
+    'lubelskie': 'lubelskie', 'dolnoslaskie': 'dolnośląskie', 'zachodniopomorskie': 'zachodniopomorskie',
+    'wielkopolskie': 'wielkopolskie', 'swietokrzyskie': 'świętokrzyskie', 'podkarpackie': 'podkarpackie',
+    'mazowieckie': 'mazowieckie', 'lubuskie': 'lubuskie', 'kujawsko-pomorskie': 'kujawsko-pomorskie',
+    'lodzkie': 'łódzkie', 'opolskie': 'opolskie', 'slaskie': 'śląskie', 'warminsko-mazurskie': 'warmińsko-mazurskie',
+}
 
 
 def slug(name: str) -> str:
@@ -40,8 +52,33 @@ def slug(name: str) -> str:
     return ''.join(out).strip('-')
 
 
-def page(p: dict, all_parks: list) -> str:
+def load_parks() -> list:
+    src = SRC if SRC.exists() else FALLBACK_SRC
+    with src.open(encoding='utf-8') as f:
+        parks = list(csv.DictReader(f))
+    for p in parks:
+        p.setdefault('voivodeship', '')
+    return parks
+
+
+def group_by_voivodeship(parks: list) -> "OrderedDict[str, list]":
+    groups = OrderedDict()
+    for v in sorted({p['voivodeship'] for p in parks if p['voivodeship']}):
+        groups[v] = [p for p in parks if p['voivodeship'] == v]
+    return groups
+
+
+def park_links(parks: list) -> str:
+    return ''.join(
+        f'<li><a href="../park/{slug(p["name_en"])}.html">{html.escape(p["name_en"])}</a> '
+        f'({html.escape(p["seat"])}, {html.escape(p["area_km2"])} km²)</li>'
+        for p in parks
+    )
+
+
+def page(p: dict, all_parks: list, groups: dict) -> str:
     e = html.escape
+    url = f"{SITE_URL}/park/{slug(p['name_en'])}.html"
     ld = {
         '@context': 'https://schema.org',
         '@type': 'TouristAttraction',
@@ -49,46 +86,62 @@ def page(p: dict, all_parks: list) -> str:
         'alternateName': p['name_pl'],
         'address': {'@type': 'PostalAddress', 'addressLocality': p['seat'], 'addressCountry': 'PL'},
         'geo': {'@type': 'GeoCoordinates', 'latitude': float(p['lat']), 'longitude': float(p['lon'])},
-        'url': f"{SITE_URL}/park/{slug(p['name_en'])}.html",
+        'url': url,
     }
+    voiv = p['voivodeship']
+    crumb = [{'@type': 'ListItem', 'position': 1, 'name': SITE_NAME, 'item': f'{SITE_URL}/'}]
+    if voiv:
+        crumb.append({'@type': 'ListItem', 'position': 2, 'name': VOIV_LABEL.get(voiv, voiv),
+                      'item': f'{SITE_URL}/woj/{voiv}.html'})
+    crumb.append({'@type': 'ListItem', 'position': len(crumb) + 1,
+                  'name': f"{p['name_en']} Park Narodowy", 'item': url})
+    breadcrumb = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': crumb}
+
     offers = ''.join(
-        f'<li><a href="{href}" rel="sponsored nofollow">{e(title)} — {e(brand)}</a></li>'
-        for title, brand, href in OFFERS
+        f'<li><a href="#" rel="sponsored nofollow">{e(title)} — {e(brand)}</a></li>'
+        for title, brand in OFFERS
     )
+    nav_parts = [f'<a href="../index.html">{SITE_NAME}</a>']
+    if voiv:
+        nav_parts.append(f'<a href="../woj/{voiv}.html">{VOIV_LABEL.get(voiv, voiv)}</a>')
+    nav_parts.append(e(p['name_en']))
+    nav = ' › '.join(nav_parts)
     others = ''.join(
         f'<li><a href="../{slug(o["name_en"])}.html">{e(o["name_en"])}</a></li>'
         for o in all_parks if o['name_en'] != p['name_en']
     )
-    breadcrumb = {
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        'itemListElement': [
-            {'@type': 'ListItem', 'position': 1, 'name': SITE_NAME, 'item': f'{SITE_URL}/'},
-            {'@type': 'ListItem', 'position': 2, 'name': f"{p['name_en']} Park Narodowy",
-             'item': f"{SITE_URL}/park/{slug(p['name_en'])}.html"},
-        ],
-    }
+    same_region = groups.get(voiv, [])
+    region_block = ''
+    if len(same_region) > 1:
+        region_block = (
+            f'<h2>Inne parki w regionie ({e(VOIV_LABEL.get(voiv, voiv))})</h2><ul>'
+            + ''.join(f'<li><a href="../{slug(o["name_en"])}.html">{e(o["name_en"])}</a></li>'
+                      for o in same_region if o['name_en'] != p['name_en'])
+            + '</ul>'
+        )
     return f"""<!doctype html>
 <html lang="pl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="canonical" href="{SITE_URL}/park/{slug(p['name_en'])}.html">
+<link rel="canonical" href="{url}">
 <title>{e(p['name_en'])} Park Narodowy — mapa, dojazd, bilety</title>
 <meta name="description" content="{e(p['name_en'])} ({e(p['name_pl'])}) w {e(p['seat'])}: powierzchnia {e(p['area_km2'])} km², założony {e(p['established'])}. Dojazd, nocleg, wycieczki.">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <script type="application/ld+json">{json.dumps(breadcrumb, ensure_ascii=False)}</script>
 </head>
 <body>
-<nav><a href="../index.html">{SITE_NAME}</a> › {e(p['name_en'])}</nav>
+<nav>{nav}</nav>
 <h1>{e(p['name_en'])} Park Narodowy</h1>
 <p>Park narodowy w Polsce ({e(p['name_pl'])}), siedziba dyrekcji: {e(p['seat'])}.
 Powierzchnia {e(p['area_km2'])} km², rok utworzenia: {e(p['established'])}.
+{f'Województwo: {e(VOIV_LABEL.get(voiv, voiv))}.' if voiv else ''}
 {f'Status UNESCO: {e(p["unesco"])}.' if p['unesco'] else ''}</p>
 <h2>Jak dojechać</h2>
 <p>Współrzędne: {e(p['lat'])} N, {e(p['lon'])} E. Dojazd autem lub pociągiem do {e(p['seat'])}, dalej lokalny transport.</p>
 <h2>Co dalej</h2>
 <ul>{offers}</ul>
+{region_block}
 <h2>Inne parki narodowe Polski</h2>
 <ul>{others}</ul>
 </body>
@@ -96,16 +149,55 @@ Powierzchnia {e(p['area_km2'])} km², rok utworzenia: {e(p['established'])}.
 """
 
 
+def voiv_page(v: str, parks: list, total: int) -> str:
+    e = html.escape
+    label = VOIV_LABEL.get(v, v)
+    url = f'{SITE_URL}/woj/{v}.html'
+    breadcrumb = {
+        '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+        'itemListElement': [
+            {'@type': 'ListItem', 'position': 1, 'name': SITE_NAME, 'item': f'{SITE_URL}/'},
+            {'@type': 'ListItem', 'position': 2, 'name': label, 'item': url},
+        ],
+    }
+    return f"""<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="{url}">
+<title>Parki narodowe — województwo {e(label)} ({len(parks)}/{total})</title>
+<meta name="description" content="Parki narodowe w województwie {e(label)}: {len(parks)} z {total}. Lista z dojazdem i ofertami.">
+<script type="application/ld+json">{json.dumps(breadcrumb, ensure_ascii=False)}</script>
+</head>
+<body>
+<nav><a href="../index.html">{SITE_NAME}</a> › {e(label)}</nav>
+<h1>Parki narodowe w województwie {e(label)}</h1>
+<p>{len(parks)} z {total} parków narodowych Polski leżą w tym regionie.</p>
+<ul>{park_links(parks)}</ul>
+</body>
+</html>
+"""
+
+
 def main() -> int:
-    with SRC.open(encoding='utf-8') as f:
-        parks = list(csv.DictReader(f))
+    parks = load_parks()
+    groups = group_by_voivodeship(parks)
     (DIST / 'park').mkdir(parents=True, exist_ok=True)
+    (DIST / 'woj').mkdir(parents=True, exist_ok=True)
     for p in parks:
-        (DIST / 'park' / f'{slug(p["name_en"])}.html').write_text(page(p, parks), encoding='utf-8')
+        (DIST / 'park' / f'{slug(p["name_en"])}.html').write_text(page(p, parks, groups), encoding='utf-8')
+    for v, ps in groups.items():
+        (DIST / 'woj' / f'{v}.html').write_text(voiv_page(v, ps, len(parks)), encoding='utf-8')
+
     cards = ''.join(
         f'<li><a href="park/{slug(p["name_en"])}.html">{html.escape(p["name_en"])}</a> '
         f'({html.escape(p["seat"])}, {html.escape(p["area_km2"])} km²)</li>'
         for p in parks
+    )
+    region_cards = ''.join(
+        f'<li><a href="woj/{v}.html">{html.escape(VOIV_LABEL.get(v, v))}</a> ({len(ps)})</li>'
+        for v, ps in groups.items()
     )
     (DIST / 'index.html').write_text(
         f"""<!doctype html>
@@ -115,24 +207,24 @@ def main() -> int:
 <link rel="canonical" href="{SITE_URL}/">
 </head>
 <body><h1>{SITE_NAME}</h1><p>{len(parks)} parków: katalog z dojazdem i ofertami.</p>
-<ul>{cards}</ul></body></html>""",
+<h2>Województwa</h2><ul>{region_cards}</ul>
+<h2>Wszystkie parki</h2><ul>{cards}</ul></body></html>""",
         encoding='utf-8',
     )
+    urls = [f'{SITE_URL}/'] + \
+        [f'{SITE_URL}/park/{slug(p["name_en"])}.html' for p in parks] + \
+        [f'{SITE_URL}/woj/{v}.html' for v in groups]
     (DIST / 'sitemap.xml').write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        f'  <url><loc>{SITE_URL}/</loc></url>\n'
-        + ''.join(
-            f'  <url><loc>{SITE_URL}/park/{slug(p["name_en"])}.html</loc></url>\n'
-            for p in parks
-        )
+        + ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls)
         + '</urlset>\n',
         encoding='utf-8',
     )
     (DIST / 'robots.txt').write_text(
         f'User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n', encoding='utf-8'
     )
-    print(f'built {len(parks)} pages + index + sitemap + robots -> {DIST}')
+    print(f'built {len(parks)} park pages + {len(groups)} region hubs + index + sitemap + robots -> {DIST}')
     return 0
 
 
