@@ -120,8 +120,32 @@ class TestBuildInTempDir(unittest.TestCase):
     def test_internal_links_resolve(self):
         for page in (self.tmp / 'dist' / 'park').glob('*.html'):
             txt = page.read_text(encoding='utf-8')
-            for href in re.findall(r'href="\.\./\.\./park/([^"]+)"', txt):
-                self.assertTrue((self.tmp / 'dist' / 'park' / href).exists(), f'{page.name} -> {href}')
+            for href in re.findall(r'href="\.\./([a-z0-9-]+\.html)"', txt):
+                target = (self.tmp / 'dist' / href) if href == 'index.html' else (self.tmp / 'dist' / 'park' / href)
+                self.assertTrue(target.exists(), f'{page.name} -> {href}')
+
+    def test_canonical_present(self):
+        for page in (self.tmp / 'dist' / 'park').glob('*.html'):
+            txt = page.read_text(encoding='utf-8')
+            m = re.search(r'<link rel="canonical" href="(https://[^"]+)">', txt)
+            self.assertIsNotNone(m, page.name)
+            self.assertTrue(m.group(1).endswith(page.name), f'{page.name}: {m.group(1)}')
+
+    def test_breadcrumb_jsonld(self):
+        for page in (self.tmp / 'dist' / 'park').glob('*.html'):
+            txt = page.read_text(encoding='utf-8')
+            blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', txt, re.S)
+            self.assertEqual(len(blocks), 2, page.name)
+            bc = next(json.loads(b) for b in blocks if '"BreadcrumbList"' in b)
+            self.assertEqual([i['position'] for i in bc['itemListElement']], [1, 2])
+
+    def test_sitemap_and_robots(self):
+        sitemap = (self.tmp / 'dist' / 'sitemap.xml').read_text(encoding='utf-8')
+        locs = re.findall(r'<loc>([^<]+)</loc>', sitemap)
+        self.assertEqual(len(locs), 24)  # индекс + 23 парка
+        self.assertTrue(all(l.startswith('https://example.pl/') for l in locs))
+        robots = (self.tmp / 'dist' / 'robots.txt').read_text(encoding='utf-8')
+        self.assertIn('Sitemap: https://example.pl/sitemap.xml', robots)
 
     def test_project_dist_untouched(self):
         # тест собирал только в tempdir: рабочий dist/ проекта не пересобирался

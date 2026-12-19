@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "recipe": {
+    "name": "travel-affiliate-site (static generator + unittest)",
+    "kind": "python",
+    "bootstrap": [],
+    "build": [],
+    "test": ["/usr/bin/python3 -m unittest discover -s tests"],
+    "start": null,
+    "port": null,
+    "readinessPath": "/",
+    "evidence": ["tests/test_site.py собирает 23 страницы во временный dist; прогон 2026-12-19 OK"]
+  }
+}
