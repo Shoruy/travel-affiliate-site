@@ -172,6 +172,21 @@ class TestBuildInTempDir(unittest.TestCase):
         self.assertEqual([i['position'] for i in bc['itemListElement']], [1, 2, 3])
         self.assertIn('podlaskie', bc['itemListElement'][1]['name'])
 
+    def test_wiki_block(self):
+        # research/wiki неполный (сеть) → проверяем только парки с выжимкой
+        wiki_dir = PROJECT / 'research' / 'wiki'
+        with_wiki = sorted(wiki_dir.glob('*.md')) if wiki_dir.exists() else []
+        if not with_wiki:
+            self.skipTest('no wiki extracts on disk')
+        for f in with_wiki:
+            txt = (self.tmp / 'dist' / 'park' / f'{f.stem}.html').read_text(encoding='utf-8')
+            self.assertIn('<h2>O parku</h2>', txt, f.name)
+            self.assertIn('CC BY-SA', txt, f.name)
+            self.assertIn('rel="nofollow">Wikipedia</a>', txt, f.name)
+        without = [p for p in (self.tmp / 'dist' / 'park').glob('*.html') if p.stem not in {f.stem for f in with_wiki}]
+        for p in without:
+            self.assertNotIn('<h2>O parku</h2>', p.read_text(encoding='utf-8'), p.name)
+
     def test_project_dist_untouched(self):
         # тест собирал только в tempdir: рабочий dist/ проекта не пересобирался
         real = PROJECT / 'dist' / 'index.html'

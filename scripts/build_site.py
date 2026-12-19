@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'research' / 'parks_enriched.csv'
 FALLBACK_SRC = ROOT / 'research' / 'parks_clean.csv'
+WIKI = ROOT / 'research' / 'wiki'
 DIST = ROOT / 'dist'
 SITE_URL = 'https://example.pl'
 SITE_NAME = 'Parki narodowe w Polsce'
@@ -76,6 +77,21 @@ def park_links(parks: list) -> str:
     )
 
 
+def read_wiki(name_en: str) -> dict:
+    """Короткая выжимка из pl-wiki: текст + URL источника (CC BY-SA)."""
+    path = WIKI / f'{slug(name_en)}.md'
+    if not path.exists():
+        return {}
+    raw = path.read_text(encoding='utf-8')
+    parts = raw.split('---\n')
+    meta, body = (parts[1], '---\n'.join(parts[2:])) if len(parts) >= 3 else ('', raw)
+    source = ''
+    for line in meta.splitlines():
+        if line.startswith('source:'):
+            source = line.split(':', 1)[1].strip().strip('"')
+    return {'text': body.strip(), 'source': source}
+
+
 def page(p: dict, all_parks: list, groups: dict) -> str:
     e = html.escape
     url = f"{SITE_URL}/park/{slug(p['name_en'])}.html"
@@ -119,6 +135,11 @@ def page(p: dict, all_parks: list, groups: dict) -> str:
                       for o in same_region if o['name_en'] != p['name_en'])
             + '</ul>'
         )
+    wiki = read_wiki(p['name_en'])
+    wiki_block = ''
+    if wiki.get('text'):
+        cite = f' Źródło: <a href="{e(wiki["source"])}" rel="nofollow">Wikipedia</a>, CC BY-SA.' if wiki.get('source') else ''
+        wiki_block = f'<h2>O parku</h2>\n<p>{e(wiki["text"])}{cite}</p>'
     return f"""<!doctype html>
 <html lang="pl">
 <head>
@@ -137,6 +158,7 @@ def page(p: dict, all_parks: list, groups: dict) -> str:
 Powierzchnia {e(p['area_km2'])} km², rok utworzenia: {e(p['established'])}.
 {f'Województwo: {e(VOIV_LABEL.get(voiv, voiv))}.' if voiv else ''}
 {f'Status UNESCO: {e(p["unesco"])}.' if p['unesco'] else ''}</p>
+{wiki_block}
 <h2>Jak dojechać</h2>
 <p>Współrzędne: {e(p['lat'])} N, {e(p['lon'])} E. Dojazd autem lub pociągiem do {e(p['seat'])}, dalej lokalny transport.</p>
 <h2>Co dalej</h2>
