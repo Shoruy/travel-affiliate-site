@@ -178,7 +178,7 @@ class TestBuildInTempDir(unittest.TestCase):
         for h in links:
             self.assertTrue((self.tmp / 'dist' / 'park' / h).exists(), h)
             self.assertNotEqual(h, page.name)
-        self.assertIn(' km ', block)
+        self.assertIn(' km</span>', block)
 
     def test_osm_links(self):
         for page in (self.tmp / 'dist' / 'park').glob('*.html'):

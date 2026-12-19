@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'research' / 'parks_enriched.csv'
 FALLBACK_SRC = ROOT / 'research' / 'parks_clean.csv'
 WIKI = ROOT / 'research' / 'wiki'
+ASSETS = ROOT / 'assets'
 DIST = ROOT / 'dist'
 SITE_URL = os.environ.get('SITE_URL', 'https://example.pl').rstrip('/')
 SITE_NAME = 'Parki narodowe w Polsce'
@@ -89,8 +90,8 @@ def group_by_voivodeship(parks: list) -> "OrderedDict[str, list]":
 
 def park_links(parks: list) -> str:
     return ''.join(
-        f'<li><a href="../park/{slug(p["name_en"])}.html">{html.escape(p["name_en"])}</a> '
-        f'({html.escape(p["seat"])}, {html.escape(p["area_km2"])} km²)</li>'
+        f'<li><a href="../park/{slug(p["name_en"])}.html"><span class="name">{html.escape(p["name_en"])}</span>'
+        f'<span class="meta">{html.escape(p["seat"])} · {html.escape(p["area_km2"])} km²</span></a></li>'
         for p in parks
     )
 
@@ -132,7 +133,7 @@ def page(p: dict, all_parks: list, groups: dict) -> str:
     breadcrumb = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': crumb}
 
     offers = ''.join(
-        f'<li>{e(title)}: {e(hint)}</li>'
+        f'<li><span>{e(title)}</span><span class="right">{e(hint)}</span></li>'
         for title, hint in OFFERS
     )
     nav_parts = [f'<a href="../index.html">{SITE_NAME}</a>']
@@ -140,21 +141,32 @@ def page(p: dict, all_parks: list, groups: dict) -> str:
         nav_parts.append(f'<a href="../woj/{voiv}.html">{VOIV_LABEL.get(voiv, voiv)}</a>')
     nav_parts.append(e(p['name_en']))
     nav = ' › '.join(nav_parts)
+    crumb = f'<p class="crumbs">{nav}</p>'
+    region_nav = ''
+    if voiv:
+        region_nav = f'<a href="../woj/{voiv}.html">{e(VOIV_LABEL.get(voiv, voiv))}</a>'
+    nav_header = (f'<header class="site"><a class="brand" href="../index.html">{SITE_NAME}</a>'
+                  f'<nav><a href="../index.html">Katalog</a>{region_nav}</nav></header>')
+    footer = (f'<footer class="site"><p>{e(SITE_NAME)} · dane: Wikipedia (pl/en), aktualizacja {UPDATED}. · '
+              f'<a href="../o-nas.html">O nas</a> · '
+              f'<a href="../kontakt.html">Kontakt</a> · '
+              f'<a href="../polityka-prywatnosci.html">Prywatność</a> · '
+              f'<a href="../ujawnienie-afiliacyjne.html">Afiliacja</a></p></footer>')
     others = ''.join(
         f'<li><a href="./{slug(o["name_en"])}.html">{e(o["name_en"])}</a> '
-        f'({e(o["seat"])})</li>'
+        f'<span class="right">{e(o["seat"])}</span></li>'
         for o in all_parks if o['name_en'] != p['name_en']
     )
     near = ''.join(
-        f'<li><a href="./{slug(o["name_en"])}.html">{e(o["name_en"])}</a> — {km:.0f} km '
-        f'(dyrekcja: {e(o["seat"])})</li>'
+        f'<li><a href="./{slug(o["name_en"])}.html">{e(o["name_en"])}</a> '
+        f'<span class="right">{km:.0f} km</span></li>'
         for km, o in nearest(all_parks, p)
     )
     same_region = groups.get(voiv, [])
     region_block = ''
     if len(same_region) > 1:
         region_block = (
-            f'<h2>Inne parki w regionie ({e(VOIV_LABEL.get(voiv, voiv))})</h2><ul>'
+            f'<h2>Inne parki w regionie ({e(VOIV_LABEL.get(voiv, voiv))})</h2><ul class="tags">'
             + ''.join(f'<li><a href="./{slug(o["name_en"])}.html">{e(o["name_en"])}</a></li>'
                       for o in same_region if o['name_en'] != p['name_en'])
             + '</ul>'
@@ -184,6 +196,7 @@ def page(p: dict, all_parks: list, groups: dict) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="{url}">
+<link rel="stylesheet" href="../style.css">
 <title>{e(p['name_en'])} Park Narodowy — mapa, dojazd, bilety</title>
 <meta name="description" content="{e(p['name_en'])} ({e(p['name_pl'])}) w {e(p['seat'])}: powierzchnia {e(p['area_km2'])} km², założony {e(p['established'])}. Dojazd, nocleg, wycieczki.">
 <meta property="og:title" content="{e(p['name_en'])} Park Narodowy">
@@ -192,26 +205,26 @@ def page(p: dict, all_parks: list, groups: dict) -> str:
 <script type="application/ld+json">{json.dumps(breadcrumb, ensure_ascii=False)}</script>
 </head>
 <body>
-<nav>{nav}</nav>
+{nav_header}
+<main>
+{crumb}
 <h1>{e(p['name_en'])} Park Narodowy</h1>
-<p>Park narodowy w Polsce ({e(p['name_pl'])}), siedziba dyrekcji: {e(p['seat'])}.
-Powierzchnia {e(p['area_km2'])} km², rok utworzenia: {e(p['established'])}.
-{f'Województwo: {e(VOIV_LABEL.get(voiv, voiv))}.' if voiv else ''}
-{f'Status UNESCO: {e(p["unesco"])}.' if p['unesco'] else ''}</p>
+<p class="lead">{e(p['name_pl'])} · dyrekcja: {e(p['seat'])} · {e(p['area_km2'])} km² · od {e(p['established'])}</p>
 {wiki_block}
 <h2>Najważniejsze informacje</h2>
-<table>{facts_table}</table>
+<table class="facts">{facts_table}</table>
 <h2>Jak dojechać</h2>
-<p>Współrzędne: {e(p['lat'])} N, {e(p['lon'])} E. Dojazd autem lub pociągiem do {e(p['seat'])}, dalej lokalny transport.
+<p class="prose">Współrzędne: {e(p['lat'])} N, {e(p['lon'])} E. Dojazd autem lub pociągiem do {e(p['seat'])}, dalej lokalny transport.
 <a href="https://www.openstreetmap.org/?mlat={e(p['lat'])}&mlon={e(p['lon'])}#map=13/{e(p['lat'])}/{e(p['lon'])}" rel="nofollow">Zobacz na mapie (OpenStreetMap)</a></p>
 <h2>Najbliższe parki narodowe</h2>
-<ul>{near}</ul>
+<ul class="rows">{near}</ul>
 <h2>Planując wizytę</h2>
-<ul>{offers}</ul>
+<ul class="rows">{offers}</ul>
 {region_block}
 <h2>Inne parki narodowe Polski</h2>
-<ul>{others}</ul>
-<footer><p>Dane: Wikipedia (pl/en), aktualizacja {UPDATED}. · <a href="../o-nas.html">O nas</a> · <a href="../kontakt.html">Kontakt</a> · <a href="../ujawnienie-afiliacyjne.html">Ujawnienie afiliacyjne</a></p></footer>
+<ul class="rows">{others}</ul>
+</main>
+{footer}
 </body>
 </html>
 """
@@ -234,15 +247,20 @@ def voiv_page(v: str, parks: list, total: int) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="{url}">
+<link rel="stylesheet" href="../style.css">
 <title>Parki narodowe — województwo {e(label)} ({len(parks)}/{total})</title>
 <meta name="description" content="Parki narodowe w województwie {e(label)}: {len(parks)} z {total}. Lista z dojazdem i ofertami.">
 <script type="application/ld+json">{json.dumps(breadcrumb, ensure_ascii=False)}</script>
 </head>
 <body>
-<nav><a href="../index.html">{SITE_NAME}</a> › {e(label)}</nav>
+<header class="site"><a class="brand" href="../index.html">{SITE_NAME}</a>
+<nav><a href="../index.html">Katalog</a></nav></header>
+<main>
+<p class="crumbs"><a href="../index.html">{SITE_NAME}</a> › {e(label)}</p>
 <h1>Parki narodowe w województwie {e(label)}</h1>
-<p>{len(parks)} z {total} parków narodowych Polski leżą w tym regionie.</p>
-<ul>{park_links(parks)}</ul>
+<p class="lead">{len(parks)} z {total} parków narodowych Polski leżą w tym regionie.</p>
+<ul class="tiles">{park_links(parks)}</ul>
+</main>
 </body>
 </html>
 """
@@ -261,13 +279,20 @@ def static_pages() -> dict:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="canonical" href="{SITE_URL}/{path}">
+<link rel="stylesheet" href="/style.css">
 <title>{e(title)}</title>
 {robots}
 </head>
 <body>
-<nav><a href="/index.html">{SITE_NAME}</a> › {e(title)}</nav>
+<header class="site"><a class="brand" href="/index.html">{SITE_NAME}</a>
+<nav><a href="/index.html">Katalog</a></nav></header>
+<main>
+<p class="crumbs"><a href="/index.html">{SITE_NAME}</a> › {e(title)}</p>
 <h1>{e(title)}</h1>
+<div class="prose">
 {body}
+</div>
+</main>
 </body>
 </html>
 """
@@ -320,18 +345,20 @@ def main() -> int:
     (DIST / 'woj').mkdir(parents=True, exist_ok=True)
     for name, content in static_pages().items():
         (DIST / name).write_text(content, encoding='utf-8')
+    (DIST / 'style.css').write_text((ASSETS / 'style.css').read_text(encoding='utf-8'), encoding='utf-8')
     for p in parks:
         (DIST / 'park' / f'{slug(p["name_en"])}.html').write_text(page(p, parks, groups), encoding='utf-8')
     for v, ps in groups.items():
         (DIST / 'woj' / f'{v}.html').write_text(voiv_page(v, ps, len(parks)), encoding='utf-8')
 
     cards = ''.join(
-        f'<li><a href="park/{slug(p["name_en"])}.html">{html.escape(p["name_en"])}</a> '
-        f'({html.escape(p["seat"])}, {html.escape(p["area_km2"])} km²)</li>'
+        f'<li><a href="park/{slug(p["name_en"])}.html"><span class="name">{html.escape(p["name_en"])}</span>'
+        f'<span class="meta">{html.escape(p["seat"])} · {html.escape(p["area_km2"])} km²</span></a></li>'
         for p in parks
     )
     region_cards = ''.join(
-        f'<li><a href="woj/{v}.html">{html.escape(VOIV_LABEL.get(v, v))}</a> ({len(ps)})</li>'
+        f'<li><a href="woj/{v}.html"><span class="name">{html.escape(VOIV_LABEL.get(v, v))}</span>'
+        f'<span class="meta">{len(ps)} parków</span></a></li>'
         for v, ps in groups.items()
     )
     (DIST / 'index.html').write_text(
@@ -340,13 +367,23 @@ def main() -> int:
 <title>{SITE_NAME}</title>
 <meta name="description" content="Katalog {len(parks)} parków narodowych w Polsce: mapa, dojazd, noclegi i wycieczki.">
 <link rel="canonical" href="{SITE_URL}/">
+<link rel="stylesheet" href="style.css">
 </head>
-<body><h1>{SITE_NAME}</h1><p>{len(parks)} parków: katalog z dojazdem i ofertami.</p>
-<h2>Województwa</h2><ul>{region_cards}</ul>
-<h2>Wszystkie parki</h2><ul>{cards}</ul>
-<footer><p><a href="o-nas.html">O nas</a> · <a href="kontakt.html">Kontakt</a> ·
+<body>
+<header class="site"><a class="brand" href="index.html">{SITE_NAME}</a>
+<nav><a href="o-nas.html">O nas</a><a href="kontakt.html">Kontakt</a></nav></header>
+<main>
+<h1>Parki narodowe w Polsce</h1>
+<p class="lead">{len(parks)} parków narodowych: <span class="mark">dane, dojazd i najbliższe parki</span> w jednym katalogu.</p>
+<h2>Województwa</h2>
+<ul class="tiles">{region_cards}</ul>
+<h2>Wszystkie parki</h2>
+<ul class="tiles">{cards}</ul>
+</main>
+<footer class="site"><p><a href="o-nas.html">O nas</a> · <a href="kontakt.html">Kontakt</a> ·
 <a href="polityka-prywatnosci.html">Polityka prywatności</a> ·
-<a href="ujawnienie-afiliacyjne.html">Ujawnienie afiliacyjne</a></p></footer></body></html>""",
+<a href="ujawnienie-afiliacyjne.html">Ujawnienie afiliacyjne</a></p></footer>
+</body></html>""",
         encoding='utf-8',
     )
     urls = [f'{SITE_URL}/'] + \
