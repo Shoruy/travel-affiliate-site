@@ -121,8 +121,7 @@ class TestBuildInTempDir(unittest.TestCase):
         for page in (self.tmp / 'dist' / 'park').glob('*.html'):
             txt = page.read_text(encoding='utf-8')
             for href in re.findall(r'href="\.\./([a-z0-9-]+\.html)"', txt):
-                target = (self.tmp / 'dist' / href) if href == 'index.html' else (self.tmp / 'dist' / 'park' / href)
-                self.assertTrue(target.exists(), f'{page.name} -> {href}')
+                self.assertTrue((self.tmp / 'dist' / href).exists(), f'{page.name} -> ../{href}')
 
     def test_canonical_present(self):
         for page in (self.tmp / 'dist' / 'park').glob('*.html'):
@@ -227,6 +226,20 @@ class TestBuildInTempDir(unittest.TestCase):
         without = [p for p in (self.tmp / 'dist' / 'park').glob('*.html') if p.stem not in {f.stem for f in with_wiki}]
         for p in without:
             self.assertNotIn('<h2>O parku</h2>', p.read_text(encoding='utf-8'), p.name)
+
+    def test_facts_table(self):
+        for page in (self.tmp / 'dist' / 'park').glob('*.html'):
+            txt = page.read_text(encoding='utf-8')
+            self.assertIn('<h2>Najważniejsze informacje</h2>', txt, page.name)
+            self.assertEqual(txt.count('<tr><th>'), 6, page.name)
+            self.assertIn('<th>UNESCO</th>', txt, page.name)
+            self.assertIn('<th>Województwo</th>', txt, page.name)
+
+    def test_og_tags(self):
+        for page in (self.tmp / 'dist' / 'park').glob('*.html'):
+            txt = page.read_text(encoding='utf-8')
+            self.assertIn('<meta property="og:title"', txt, page.name)
+            self.assertIn(f'<meta property="og:url" content="https://example.pl/park/{page.name}">', txt, page.name)
 
     def test_project_dist_untouched(self):
         # тест собирал только в tempdir: рабочий dist/ проекта не пересобирался

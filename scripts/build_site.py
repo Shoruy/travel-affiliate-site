@@ -155,7 +155,7 @@ def page(p: dict, all_parks: list, groups: dict) -> str:
     if len(same_region) > 1:
         region_block = (
             f'<h2>Inne parki w regionie ({e(VOIV_LABEL.get(voiv, voiv))})</h2><ul>'
-            + ''.join(f'<li><a href="../{slug(o["name_en"])}.html">{e(o["name_en"])}</a></li>'
+            + ''.join(f'<li><a href="./{slug(o["name_en"])}.html">{e(o["name_en"])}</a></li>'
                       for o in same_region if o['name_en'] != p['name_en'])
             + '</ul>'
         )
@@ -168,6 +168,16 @@ def page(p: dict, all_parks: list, groups: dict) -> str:
             cite = (f' Źródło: <a href="{e(wiki["source"])}" rel="nofollow">Wikipedia</a>'
                     f' (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="nofollow license">CC BY-SA 4.0</a>).')
         wiki_block = f'<h2>O parku</h2>\n<p>{e(wiki["text"])}{cite}</p>'
+    voivs = [v for v in (p.get('voivodeships') or '').split('|') if v]
+    facts = [
+        ('Powierzchnia', f'{e(p["area_km2"])} km²'),
+        ('Rok utworzenia', e(p['established'])),
+        ('Siedziba dyrekcji', e(p['seat'])),
+        ('Współrzędne', f'{e(p["lat"])} N, {e(p["lon"])} E'),
+        ('Województwo', ', '.join(e(VOIV_LABEL.get(v, v)) for v in voivs) if voivs else '—'),
+        ('UNESCO', e(p['unesco']) if p['unesco'] else 'brak wpisu'),
+    ]
+    facts_table = ''.join(f'<tr><th>{k}</th><td>{v}</td></tr>' for k, v in facts)
     return f"""<!doctype html>
 <html lang="pl">
 <head>
@@ -176,6 +186,8 @@ def page(p: dict, all_parks: list, groups: dict) -> str:
 <link rel="canonical" href="{url}">
 <title>{e(p['name_en'])} Park Narodowy — mapa, dojazd, bilety</title>
 <meta name="description" content="{e(p['name_en'])} ({e(p['name_pl'])}) w {e(p['seat'])}: powierzchnia {e(p['area_km2'])} km², założony {e(p['established'])}. Dojazd, nocleg, wycieczki.">
+<meta property="og:title" content="{e(p['name_en'])} Park Narodowy">
+<meta property="og:url" content="{url}">
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
 <script type="application/ld+json">{json.dumps(breadcrumb, ensure_ascii=False)}</script>
 </head>
@@ -187,6 +199,8 @@ Powierzchnia {e(p['area_km2'])} km², rok utworzenia: {e(p['established'])}.
 {f'Województwo: {e(VOIV_LABEL.get(voiv, voiv))}.' if voiv else ''}
 {f'Status UNESCO: {e(p["unesco"])}.' if p['unesco'] else ''}</p>
 {wiki_block}
+<h2>Najważniejsze informacje</h2>
+<table>{facts_table}</table>
 <h2>Jak dojechać</h2>
 <p>Współrzędne: {e(p['lat'])} N, {e(p['lon'])} E. Dojazd autem lub pociągiem do {e(p['seat'])}, dalej lokalny transport.
 <a href="https://www.openstreetmap.org/?mlat={e(p['lat'])}&mlon={e(p['lon'])}#map=13/{e(p['lat'])}/{e(p['lon'])}" rel="nofollow">Zobacz na mapie (OpenStreetMap)</a></p>
@@ -197,7 +211,7 @@ Powierzchnia {e(p['area_km2'])} km², rok utworzenia: {e(p['established'])}.
 {region_block}
 <h2>Inne parki narodowe Polski</h2>
 <ul>{others}</ul>
-<footer><p>Dane: Wikipedia (pl/en), aktualizacja {UPDATED}.</p></footer>
+<footer><p>Dane: Wikipedia (pl/en), aktualizacja {UPDATED}. · <a href="../o-nas.html">O nas</a> · <a href="../kontakt.html">Kontakt</a> · <a href="../ujawnienie-afiliacyjne.html">Ujawnienie afiliacyjne</a></p></footer>
 </body>
 </html>
 """
