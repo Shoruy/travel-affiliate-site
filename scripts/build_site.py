@@ -9,6 +9,8 @@ TouristAttraction + BreadcrumbList, блок «как добраться» (ме
 import csv
 import html
 import json
+import math
+import os
 import sys
 from collections import OrderedDict
 from pathlib import Path
@@ -18,14 +20,30 @@ SRC = ROOT / 'research' / 'parks_enriched.csv'
 FALLBACK_SRC = ROOT / 'research' / 'parks_clean.csv'
 WIKI = ROOT / 'research' / 'wiki'
 DIST = ROOT / 'dist'
-SITE_URL = 'https://example.pl'
+SITE_URL = os.environ.get('SITE_URL', 'https://example.pl').rstrip('/')
 SITE_NAME = 'Parki narodowe w Polsce'
+UPDATED = '2026-12'
 
 OFFERS = [
-    ('Noclegi w pobliżu parku', 'Booking.com'),
-    ('Wycieczki i bilety', 'GetYourGuide'),
-    ('Wynajem auta', 'DiscoverCars'),
+    ('Gdzie nocować w pobliżu parku', 'hotele i kwatery w miastach obok wejść'),
+    ('Wycieczki z przewodnikiem', 'bilety i zwiedzanie'),
+    ('Wynajem auta', 'dojazd między parkami'),
 ]
+
+
+def nearest(parks: list, p: dict, n: int = 3) -> list:
+    """Ближайшие парки по Haversine (км)."""
+    lat1, lon1 = math.radians(float(p['lat'])), math.radians(float(p['lon']))
+    scored = []
+    for o in parks:
+        if o['name_en'] == p['name_en']:
+            continue
+        lat2, lon2 = math.radians(float(o['lat'])), math.radians(float(o['lon']))
+        a = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+        km = 2 * 6371 * math.asin(math.sqrt(a))
+        scored.append((km, o))
+    scored.sort(key=lambda x: x[0])
+    return scored[:n]
 
 VOIV_LABEL = {
     'malopolskie': 'małopolskie', 'podlaskie': 'podlaskie', 'pomorskie': 'pomorskie',
@@ -114,8 +132,8 @@ def page(p: dict, all_parks: list, groups: dict) -> str:
     breadcrumb = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': crumb}
 
     offers = ''.join(
-        f'<li><a href="#" rel="sponsored nofollow">{e(title)} — {e(brand)}</a></li>'
-        for title, brand in OFFERS
+        f'<li>{e(title)}: {e(hint)}</li>'
+        for title, hint in OFFERS
     )
     nav_parts = [f'<a href="../index.html">{SITE_NAME}</a>']
     if voiv:
@@ -123,8 +141,14 @@ def page(p: dict, all_parks: list, groups: dict) -> str:
     nav_parts.append(e(p['name_en']))
     nav = ' › '.join(nav_parts)
     others = ''.join(
-        f'<li><a href="../{slug(o["name_en"])}.html">{e(o["name_en"])}</a></li>'
+        f'<li><a href="./{slug(o["name_en"])}.html">{e(o["name_en"])}</a> '
+        f'({e(o["seat"])})</li>'
         for o in all_parks if o['name_en'] != p['name_en']
+    )
+    near = ''.join(
+        f'<li><a href="./{slug(o["name_en"])}.html">{e(o["name_en"])}</a> — {km:.0f} km '
+        f'(dyrekcja: {e(o["seat"])})</li>'
+        for km, o in nearest(all_parks, p)
     )
     same_region = groups.get(voiv, [])
     region_block = ''
@@ -138,7 +162,11 @@ def page(p: dict, all_parks: list, groups: dict) -> str:
     wiki = read_wiki(p['name_en'])
     wiki_block = ''
     if wiki.get('text'):
-        cite = f' Źródło: <a href="{e(wiki["source"])}" rel="nofollow">Wikipedia</a>, CC BY-SA.' if wiki.get('source') else ''
+        # CC BY-SA: источник + лицензия; текст не основной, только вступление
+        cite = ''
+        if wiki.get('source'):
+            cite = (f' Źródło: <a href="{e(wiki["source"])}" rel="nofollow">Wikipedia</a>'
+                    f' (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="nofollow license">CC BY-SA 4.0</a>).')
         wiki_block = f'<h2>O parku</h2>\n<p>{e(wiki["text"])}{cite}</p>'
     return f"""<!doctype html>
 <html lang="pl">
@@ -160,12 +188,16 @@ Powierzchnia {e(p['area_km2'])} km², rok utworzenia: {e(p['established'])}.
 {f'Status UNESCO: {e(p["unesco"])}.' if p['unesco'] else ''}</p>
 {wiki_block}
 <h2>Jak dojechać</h2>
-<p>Współrzędne: {e(p['lat'])} N, {e(p['lon'])} E. Dojazd autem lub pociągiem do {e(p['seat'])}, dalej lokalny transport.</p>
-<h2>Co dalej</h2>
+<p>Współrzędne: {e(p['lat'])} N, {e(p['lon'])} E. Dojazd autem lub pociągiem do {e(p['seat'])}, dalej lokalny transport.
+<a href="https://www.openstreetmap.org/?mlat={e(p['lat'])}&mlon={e(p['lon'])}#map=13/{e(p['lat'])}/{e(p['lon'])}" rel="nofollow">Zobacz na mapie (OpenStreetMap)</a></p>
+<h2>Najbliższe parki narodowe</h2>
+<ul>{near}</ul>
+<h2>Planując wizytę</h2>
 <ul>{offers}</ul>
 {region_block}
 <h2>Inne parki narodowe Polski</h2>
 <ul>{others}</ul>
+<footer><p>Dane: Wikipedia (pl/en), aktualizacja {UPDATED}.</p></footer>
 </body>
 </html>
 """
@@ -202,11 +234,78 @@ def voiv_page(v: str, parks: list, total: int) -> str:
 """
 
 
+def static_pages() -> dict:
+    """Служебные страницы: o-nas, kontakt, polityka-prywatnosci, ujawnienie-afiliacyjne, 404."""
+    e = html.escape
+    pages = {}
+
+    def wrap(title: str, path: str, body: str, noindex: bool = False) -> str:
+        robots = '<meta name="robots" content="noindex">' if noindex else ''
+        return f"""<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="{SITE_URL}/{path}">
+<title>{e(title)}</title>
+{robots}
+</head>
+<body>
+<nav><a href="/index.html">{SITE_NAME}</a> › {e(title)}</nav>
+<h1>{e(title)}</h1>
+{body}
+</body>
+</html>
+"""
+
+    pages['o-nas.html'] = wrap('O nas', 'o-nas.html', f"""
+<p>{SITE_NAME} — katalog parków narodowych w Polsce: podstawowe dane, dojazd i najbliższe parki.
+Strona prowadzona przez niezależnego wydawcę; dane zbierane z otwartych źródeł (Wikipedia pl/en) i regularnie aktualizowane.</p>
+<p>Metodologia: dane o parkach (powierzchnia, rok utworzenia, siedziba dyrekcji, współrzędne, status UNESCO, województwo)
+pochodzą z artykułów Wikipedii i są opatrzone źródłem. Nie jesteśmy oficjalnym serwisem parków narodowych.</p>
+<p>Ostatnia aktualizacja: {UPDATED}.</p>
+""")
+
+    pages['kontakt.html'] = wrap('Kontakt', 'kontakt.html', """
+<p>Kontakt w sprawach treści, korekt danych i współpracy:</p>
+<ul>
+<li>E-mail: kontakt@example.pl (do podmiany na adres w domenie po zakupie)</li>
+<li>Poprawki danych: wskaż nazwę parku i co jest nieaktualne.</li>
+</ul>
+""")
+
+    pages['polityka-prywatnosci.html'] = wrap('Polityka prywatności', 'polityka-prywatnosci.html', """
+<p>Serwis nie wymaga zakładania konta i nie zbiera danych osobowych w formularzach.
+Hosting może zapisywać techniczne logi serwera (adres IP, User-Agent, data zapytania), które są przechowywane
+krótko i wykorzystywane wyłącznie do bezpieczeństwa i diagnostyki.</p>
+<p>Cookies: strona nie ustawia własnych plików cookie do śledzenia. Jeśli zostanie podłączona analityka
+(narzędzie bez cookies) lub linki afiliacyjne, informacja zostanie tu zaktualizowana z odpowiednimi odnośnikami.
+Linki afiliacyjne mogą ustawiać cookies partnera zgodnie z polityką partnera.</p>
+<p>Prawa osób, których dane dotyczą (RODO/GDPR): dostęp, sprostowanie, usunięcie, sprzeciw.
+Kontakt: kontakt@example.pl. Podstawa prawna: art. 6 ust. 1 lit. f RODO (prawnie uzasadniony interes: bezpieczeństwo serwisu).</p>
+""")
+
+    pages['ujawnienie-afiliacyjne.html'] = wrap('Ujawnienie afiliacyjne', 'ujawnienie-afiliacyjne.html', """
+<p>Na stronie mogą pojawiać się linki afiliacyjne do serwisów rezerwacji noclegów, biletów i wynajmu aut
+(np. Booking.com, GetYourGuide, DiscoverCars). Jeśli dokonasz zakupu po kliknięciu, możemy otrzymać prowizję
+od partnera bez dodatkowych kosztów dla Ciebie.</p>
+<p>Wszystkie linki afiliacyjne są oznaczane atrybutami rel="sponsored nofollow". Rekomendacje nie są opłacane
+poza prowizją afiliacyjną, a treść strony nie jest kształtowana przez partnera.</p>
+""")
+
+    pages['404.html'] = wrap('Strona nie znaleziona', '404.html', """
+<p>Nie ma takiej strony. <a href="/index.html">Wróć do katalogu parków</a>.</p>
+""", noindex=True)
+    return pages
+
+
 def main() -> int:
     parks = load_parks()
     groups = group_by_voivodeship(parks)
     (DIST / 'park').mkdir(parents=True, exist_ok=True)
     (DIST / 'woj').mkdir(parents=True, exist_ok=True)
+    for name, content in static_pages().items():
+        (DIST / name).write_text(content, encoding='utf-8')
     for p in parks:
         (DIST / 'park' / f'{slug(p["name_en"])}.html').write_text(page(p, parks, groups), encoding='utf-8')
     for v, ps in groups.items():
@@ -230,12 +329,16 @@ def main() -> int:
 </head>
 <body><h1>{SITE_NAME}</h1><p>{len(parks)} parków: katalog z dojazdem i ofertami.</p>
 <h2>Województwa</h2><ul>{region_cards}</ul>
-<h2>Wszystkie parki</h2><ul>{cards}</ul></body></html>""",
+<h2>Wszystkie parki</h2><ul>{cards}</ul>
+<footer><p><a href="o-nas.html">O nas</a> · <a href="kontakt.html">Kontakt</a> ·
+<a href="polityka-prywatnosci.html">Polityka prywatności</a> ·
+<a href="ujawnienie-afiliacyjne.html">Ujawnienie afiliacyjne</a></p></footer></body></html>""",
         encoding='utf-8',
     )
     urls = [f'{SITE_URL}/'] + \
         [f'{SITE_URL}/park/{slug(p["name_en"])}.html' for p in parks] + \
-        [f'{SITE_URL}/woj/{v}.html' for v in groups]
+        [f'{SITE_URL}/woj/{v}.html' for v in groups] + \
+        [f'{SITE_URL}/{p}' for p in ('o-nas.html', 'kontakt.html', 'polityka-prywatnosci.html', 'ujawnienie-afiliacyjne.html')]
     (DIST / 'sitemap.xml').write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -245,6 +348,13 @@ def main() -> int:
     )
     (DIST / 'robots.txt').write_text(
         f'User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n', encoding='utf-8'
+    )
+    # Cloudflare Pages: security-заголовки; pages.dev-превью не индексируем
+    (DIST / '_headers').write_text(
+        '/*\n'
+        '  X-Content-Type-Options: nosniff\n'
+        '  Referrer-Policy: strict-origin-when-cross-origin\n'
+        '  X-Frame-Options: SAMEORIGIN\n', encoding='utf-8'
     )
     print(f'built {len(parks)} park pages + {len(groups)} region hubs + index + sitemap + robots -> {DIST}')
     return 0

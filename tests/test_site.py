@@ -145,10 +145,51 @@ class TestBuildInTempDir(unittest.TestCase):
         locs = re.findall(r'<loc>([^<]+)</loc>', sitemap)
         hubs = list((self.tmp / 'dist' / 'woj').glob('*.html'))
         self.assertEqual(len(hubs), 11)
-        self.assertEqual(len(locs), 24 + len(hubs))  # индекс + 23 парка + хабы
+        # индекс + 23 парка + хабы + 4 служебные страницы (404 noindex не входит)
+        self.assertEqual(len(locs), 24 + len(hubs) + 4)
         self.assertTrue(all(l.startswith('https://example.pl/') for l in locs))
+        self.assertFalse(any('404' in l for l in locs))
         robots = (self.tmp / 'dist' / 'robots.txt').read_text(encoding='utf-8')
         self.assertIn('Sitemap: https://example.pl/sitemap.xml', robots)
+
+    def test_service_pages(self):
+        dist = self.tmp / 'dist'
+        for name in ('o-nas.html', 'kontakt.html', 'polityka-prywatnosci.html',
+                     'ujawnienie-afiliacyjne.html', '404.html'):
+            txt = (dist / name).read_text(encoding='utf-8')
+            self.assertIn('<h1>', txt, name)
+            self.assertIn('lang="pl"', txt, name)
+        notfound = (dist / '404.html').read_text(encoding='utf-8')
+        self.assertIn('name="robots" content="noindex"', notfound)
+        index = (dist / 'index.html').read_text(encoding='utf-8')
+        for name in ('o-nas.html', 'kontakt.html', 'polityka-prywatnosci.html', 'ujawnienie-afiliacyjne.html'):
+            self.assertIn(f'href="{name}"', index)
+
+    def test_no_dead_affiliate_placeholders(self):
+        for page in (self.tmp / 'dist' / 'park').glob('*.html'):
+            txt = page.read_text(encoding='utf-8')
+            self.assertNotIn('href="#"', txt, page.name)
+
+    def test_nearest_parks(self):
+        page = self.tmp / 'dist' / 'park' / 'ojcow.html'  # ссылки ближайших парков валидны и ведут на себя не сами
+        txt = page.read_text(encoding='utf-8')
+        block = txt.split('<h2>Najbliższe parki narodowe</h2>')[1].split('</ul>')[0]
+        links = re.findall(r'href="\./([^"]+\.html)"', block)
+        self.assertEqual(len(links), 3)
+        for h in links:
+            self.assertTrue((self.tmp / 'dist' / 'park' / h).exists(), h)
+            self.assertNotEqual(h, page.name)
+        self.assertIn(' km ', block)
+
+    def test_osm_links(self):
+        for page in (self.tmp / 'dist' / 'park').glob('*.html'):
+            txt = page.read_text(encoding='utf-8')
+            self.assertIn('openstreetmap.org/?mlat=', txt, page.name)
+
+    def test_headers_file(self):
+        headers = (self.tmp / 'dist' / '_headers').read_text(encoding='utf-8')
+        self.assertIn('X-Content-Type-Options: nosniff', headers)
+        self.assertIn('Referrer-Policy: strict-origin-when-cross-origin', headers)
 
     def test_region_hubs(self):
         hubs = sorted((self.tmp / 'dist' / 'woj').glob('*.html'))
