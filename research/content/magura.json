@@ -1,0 +1,31 @@
+{
+ "park": "Magura",
+ "sections": [
+  {
+   "h": "Gdzie leży",
+   "p": "Magurski Park Narodowy leży w województwie malopolskie, podkarpackie, a dyrekcja parku ma siedzibę w Krempna. Park zajmuje 194.39 km² i został utworzony w 1995 roku. Współrzędne centrum: 49.5167 N, 21.5167 E."
+  },
+  {
+   "h": "Jak tu trafić",
+   "p": "Najprościej dojechać do Krempna autem lub pociągiem, a dalej lokalnym transportem. Najbliższe parki narodowe: Pieniny (84 km), Bieszczady (95 km), Gorce (98 km)."
+  },
+  {
+   "h": "Kiedy przyjechać",
+   "p": "Wiosna i wczesna jesień dają najmniej tłumów, latem trasy bywają zatłoczone, a zima wymaga sprzętu na śnieg. Godziny otwarcia, ceny biletów i listę szlaków sprawdź przed wyjazdem na oficjalnej stronie parku — zmieniają się sezonowo i nie są tu przepisywane."
+  }
+ ],
+ "faq": [
+  {
+   "q": "Czy w Magura Park Narodowy trzeba kupować bilet?",
+   "a": "Tak, parki narodowe w Polsce zwykle pobierają opłatę za wstęp na szlaki i wybrane trasy. Aktualny cennik i bezpłatne punkty sprawdź na oficjalnej stronie Magurski Park Narodowy przed wizytą."
+  },
+  {
+   "q": "Ile parków narodowych jest w Polsce?",
+   "a": "W Polsce jest 23 parki narodowe, a ten katalog opisuje wszystkie z nich z danymi, mapą i najbliższymi parkami."
+  },
+  {
+   "q": "Jaki duży jest Magura Park Narodowy?",
+   "a": "194.39 km², utworzony w 1995 roku, z dyrekcją w Krempna."
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "park": "Wigry",
+ "sections": [
+  {
+   "h": "Gdzie leży",
+   "p": "Wigierski Park Narodowy leży w województwie podlaskie, a dyrekcja parku ma siedzibę w Krzywe. Park zajmuje 150.86 km² i został utworzony w 1989 roku. Współrzędne centrum: 54.0333 N, 23.1000 E."
+  },
+  {
+   "h": "Jak tu trafić",
+   "p": "Najprościej dojechać do Krzywe autem lub pociągiem, a dalej lokalnym transportem. Najbliższe parki narodowe: Biebrza (55 km), Narew (108 km), Białowieża (160 km)."
+  },
+  {
+   "h": "Kiedy przyjechać",
+   "p": "Wiosna i wczesna jesień dają najmniej tłumów, latem trasy bywają zatłoczone, a zima wymaga sprzętu na śnieg. Godziny otwarcia, ceny biletów i listę szlaków sprawdź przed wyjazdem na oficjalnej stronie parku — zmieniają się sezonowo i nie są tu przepisywane."
+  }
+ ],
+ "faq": [
+  {
+   "q": "Czy w Wigry Park Narodowy trzeba kupować bilet?",
+   "a": "Tak, parki narodowe w Polsce zwykle pobierają opłatę za wstęp na szlaki i wybrane trasy. Aktualny cennik i bezpłatne punkty sprawdź na oficjalnej stronie Wigierski Park Narodowy przed wizytą."
+  },
+  {
+   "q": "Ile parków narodowych jest w Polsce?",
+   "a": "W Polsce jest 23 parki narodowe, a ten katalog opisuje wszystkie z nich z danymi, mapą i najbliższymi parkami."
+  },
+  {
+   "q": "Jaki duży jest Wigry Park Narodowy?",
+   "a": "150.86 km², utworzony w 1989 roku, z dyrekcją w Krzywe."
+  }
+ ]
+}

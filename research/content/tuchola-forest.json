@@ -1,0 +1,31 @@
+{
+ "park": "Tuchola Forest",
+ "sections": [
+  {
+   "h": "Gdzie leży",
+   "p": "Park Narodowy „Bory Tucholskie” leży w województwie pomorskie, a dyrekcja parku ma siedzibę w Charzykowy. Park zajmuje 47.98 km² i został utworzony w 1996 roku. Współrzędne centrum: 53.6000 N, 18.0000 E."
+  },
+  {
+   "h": "Jak tu trafić",
+   "p": "Najprościej dojechać do Charzykowy autem lub pociągiem, a dalej lokalnym transportem. Najbliższe parki narodowe: Drawno (128 km), Slovincian (129 km), Wielkopolska (165 km)."
+  },
+  {
+   "h": "Kiedy przyjechać",
+   "p": "Wiosna i wczesna jesień dają najmniej tłumów, latem trasy bywają zatłoczone, a zima wymaga sprzętu na śnieg. Godziny otwarcia, ceny biletów i listę szlaków sprawdź przed wyjazdem na oficjalnej stronie parku — zmieniają się sezonowo i nie są tu przepisywane."
+  }
+ ],
+ "faq": [
+  {
+   "q": "Czy w Tuchola Forest Park Narodowy trzeba kupować bilet?",
+   "a": "Tak, parki narodowe w Polsce zwykle pobierają opłatę za wstęp na szlaki i wybrane trasy. Aktualny cennik i bezpłatne punkty sprawdź na oficjalnej stronie Park Narodowy „Bory Tucholskie” przed wizytą."
+  },
+  {
+   "q": "Ile parków narodowych jest w Polsce?",
+   "a": "W Polsce jest 23 parki narodowe, a ten katalog opisuje wszystkie z nich z danymi, mapą i najbliższymi parkami."
+  },
+  {
+   "q": "Jaki duży jest Tuchola Forest Park Narodowy?",
+   "a": "47.98 km², utworzony w 1996 roku, z dyrekcją w Charzykowy."
+  }
+ ]
+}

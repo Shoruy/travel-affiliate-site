@@ -134,7 +134,8 @@ class TestBuildInTempDir(unittest.TestCase):
         for page in (self.tmp / 'dist' / 'park').glob('*.html'):
             txt = page.read_text(encoding='utf-8')
             blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', txt, re.S)
-            self.assertEqual(len(blocks), 2, page.name)
+            types = sorted(json.loads(b).get('@type', '') for b in blocks)
+            self.assertEqual(types, ['BreadcrumbList', 'FAQPage', 'TouristAttraction'], page.name)
             bc = next(json.loads(b) for b in blocks if '"BreadcrumbList"' in b)
             positions = [i['position'] for i in bc['itemListElement']]
             self.assertEqual(positions, list(range(1, len(positions) + 1)))
@@ -231,9 +232,10 @@ class TestBuildInTempDir(unittest.TestCase):
         for page in (self.tmp / 'dist' / 'park').glob('*.html'):
             txt = page.read_text(encoding='utf-8')
             self.assertIn('<h2>Najważniejsze informacje</h2>', txt, page.name)
-            self.assertEqual(txt.count('<tr><th>'), 6, page.name)
-            self.assertIn('<th>UNESCO</th>', txt, page.name)
-            self.assertIn('<th>Województwo</th>', txt, page.name)
+            self.assertEqual(txt.count('<dt>'), 6, page.name)
+            self.assertIn('<dt>UNESCO</dt>', txt, page.name)
+            self.assertIn('<dt>UNESCO</dt>', txt, page.name)
+            self.assertIn('<dt>Województwo</dt>', txt, page.name)
 
     def test_og_tags(self):
         for page in (self.tmp / 'dist' / 'park').glob('*.html'):
@@ -247,6 +249,25 @@ class TestBuildInTempDir(unittest.TestCase):
         if real.exists():
             self.assertNotEqual(real.resolve().parent, (self.tmp / 'dist').resolve())
         self.assertNotEqual(self.build.DIST, self.orig_dist)  # подмена действовала во время сборки
+
+    def test_photo_with_credit(self):
+        photos = self.build.load_photos()
+        self.assertEqual(len(photos), 23)
+        for s, ph in photos.items():
+            self.assertTrue((self.build.ASSETS / 'photos' / f'{s}.jpg').exists(), s)
+            self.assertTrue(ph['license'], s)
+            self.assertTrue(ph['file_page'].startswith('https://commons.wikimedia.org/'), s)
+        html_txt = (self.tmp / 'dist' / 'park' / 'bialowieza.html').read_text(encoding='utf-8')
+        self.assertIn('<figure class="park-photo">', html_txt)
+        self.assertIn('src="../assets/photos/bialowieza.jpg"', html_txt)
+        self.assertIn('alt="Bia', html_txt)
+        self.assertIn('loading="lazy"', html_txt)
+        self.assertIn('Fot. ', html_txt)
+        self.assertIn('CC BY-SA', html_txt)
+
+    def test_photo_assets_copied(self):
+        copied = list((self.tmp / 'dist' / 'assets' / 'photos').glob('*.jpg'))
+        self.assertEqual(len(copied), 23)
 
 
 if __name__ == '__main__':

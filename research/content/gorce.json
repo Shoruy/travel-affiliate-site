@@ -1,0 +1,31 @@
+{
+ "park": "Gorce",
+ "sections": [
+  {
+   "h": "Gdzie leży",
+   "p": "Gorczański Park Narodowy leży w województwie malopolskie, a dyrekcja parku ma siedzibę w Poręba Wielka. Park zajmuje 70.29 km² i został utworzony w 1981 roku. Współrzędne centrum: 49.5667 N, 20.1667 E."
+  },
+  {
+   "h": "Jak tu trafić",
+   "p": "Najprościej dojechać do Poręba Wielka autem lub pociągiem, a dalej lokalnym transportem. Najbliższe parki narodowe: Pieniny (22 km), Tatra (39 km), Babia Góra (46 km)."
+  },
+  {
+   "h": "Kiedy przyjechać",
+   "p": "Wiosna i wczesna jesień dają najmniej tłumów, latem trasy bywają zatłoczone, a zima wymaga sprzętu na śnieg. Godziny otwarcia, ceny biletów i listę szlaków sprawdź przed wyjazdem na oficjalnej stronie parku — zmieniają się sezonowo i nie są tu przepisywane."
+  }
+ ],
+ "faq": [
+  {
+   "q": "Czy w Gorce Park Narodowy trzeba kupować bilet?",
+   "a": "Tak, parki narodowe w Polsce zwykle pobierają opłatę za wstęp na szlaki i wybrane trasy. Aktualny cennik i bezpłatne punkty sprawdź na oficjalnej stronie Gorczański Park Narodowy przed wizytą."
+  },
+  {
+   "q": "Ile parków narodowych jest w Polsce?",
+   "a": "W Polsce jest 23 parki narodowe, a ten katalog opisuje wszystkie z nich z danymi, mapą i najbliższymi parkami."
+  },
+  {
+   "q": "Jaki duży jest Gorce Park Narodowy?",
+   "a": "70.29 km², utworzony w 1981 roku, z dyrekcją w Poręba Wielka."
+  }
+ ]
+}

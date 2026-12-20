@@ -1,0 +1,35 @@
+{
+ "park": "Slovincian",
+ "sections": [
+  {
+   "h": "Gdzie leży",
+   "p": "Słowiński Park Narodowy leży w województwie pomorskie, a dyrekcja parku ma siedzibę w Smołdzino. Park zajmuje 186.18 km² i został utworzony w 1967 roku. Współrzędne centrum: 54.6667 N, 17.2167 E."
+  },
+  {
+   "h": "Jak tu trafić",
+   "p": "Najprościej dojechać do Smołdzino autem lub pociągiem, a dalej lokalnym transportem. Najbliższe parki narodowe: Tuchola Forest (129 km), Drawno (184 km), Wolin (195 km)."
+  },
+  {
+   "h": "Kiedy przyjechać",
+   "p": "Wiosna i wczesna jesień dają najmniej tłumów, latem trasy bywają zatłoczone, a zima wymaga sprzętu na śnieg. Godziny otwarcia, ceny biletów i listę szlaków sprawdź przed wyjazdem na oficjalnej stronie parku — zmieniają się sezonowo i nie są tu przepisywane."
+  },
+  {
+   "h": "Status UNESCO",
+   "p": "Park ma wpis: Biosphere reserve. To dodatkowy powód, by przestrzegać zasad zwiedzania parku."
+  }
+ ],
+ "faq": [
+  {
+   "q": "Czy w Slovincian Park Narodowy trzeba kupować bilet?",
+   "a": "Tak, parki narodowe w Polsce zwykle pobierają opłatę za wstęp na szlaki i wybrane trasy. Aktualny cennik i bezpłatne punkty sprawdź na oficjalnej stronie Słowiński Park Narodowy przed wizytą."
+  },
+  {
+   "q": "Ile parków narodowych jest w Polsce?",
+   "a": "W Polsce jest 23 parki narodowe, a ten katalog opisuje wszystkie z nich z danymi, mapą i najbliższymi parkami."
+  },
+  {
+   "q": "Jaki duży jest Slovincian Park Narodowy?",
+   "a": "186.18 km², utworzony w 1967 roku, z dyrekcją w Smołdzino."
+  }
+ ]
+}
