@@ -1,0 +1,251 @@
+/* Parki narodowe w Polsce — тактильная бумажная доска (house taste, JellyKit).
+   Один гротеск, один акцент, hairline-границы, системные радиусы 6/10/14. */
+:root {
+  --paper: #f4f4f2;
+  --surface: #fafaf9;
+  --surface-2: #ececea;
+  --ink: #2a2723;
+  --muted: #57534b;
+  --hairline: #e3ded3;
+  --accent: #3554f5;
+  --accent-soft: #e6eafd;
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 14px;
+  --sh-sm: 0 1px 2px rgba(42, 39, 35, .08);
+  --sh: 0 2px 8px rgba(42, 39, 35, .10);
+  --max: 1180px;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; scrollbar-width: thin; scrollbar-gutter: stable both-edges; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.55 "Inter", -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+}
+
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-style: solid; }
+a:focus-visible, button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+header.site, footer.site, main { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
+body { overflow-x: hidden; }
+
+header.site {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-top: 20px;
+  padding-bottom: 14px;
+}
+header.site .brand {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-size: 18px;
+  color: var(--ink);
+  text-decoration: none;
+}
+header.site nav { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 16px; color: var(--muted); }
+header.site nav a { color: var(--muted); text-decoration: none; }
+header.site nav a:hover { color: var(--ink); }
+
+main { padding-top: 20px; padding-bottom: 40px; }
+
+.crumbs { font-size: 16px; color: var(--muted); margin: 0 0 18px; }
+.crumbs a { color: var(--muted); }
+.crumbs a:hover { color: var(--ink); }
+
+h1 {
+  font-size: clamp(34px, 6.5vw, 72px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+  margin: 0 0 14px;
+  text-wrap: balance;
+}
+h2 {
+  font-size: 20px;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+  margin: 30px 0 10px;
+}
+.lead { font-size: 18px; color: var(--muted); max-width: 58ch; margin: 0 0 8px; }
+.prose { max-width: 58ch; }
+.prose p { margin: 0 0 12px; }
+
+.mark {
+  background: var(--accent-soft);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0 3px;
+}
+
+/* факты */
+dl.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px 36px;
+  margin: 0;
+}
+dl.facts div {
+  padding: 2px 0;
+}
+dl.facts dt { font-size: 13px; color: var(--muted); }
+dl.facts dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+
+/* списки-бирки */
+ul.tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+ul.tags li { margin: 0; }
+ul.tags a, ul.tags span {
+  display: inline-block;
+  padding: 6px 12px;
+  background: var(--surface);
+  border-radius: var(--r-sm);
+  font-size: 15px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 120ms cubic-bezier(.2,.6,.2,1), box-shadow 120ms;
+}
+ul.tags a:hover { transform: translate(-1px, -1px); box-shadow: var(--sh-sm); }
+ul.tags a:active { transform: translate(1px, 1px); box-shadow: none; }
+
+/* плотная сетка плиток */
+ul.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+ul.tiles li { margin: 0; }
+ul.tiles a {
+  display: block;
+  height: 100%;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-radius: var(--r);
+  text-decoration: none;
+  color: var(--ink);
+  transition: transform 120ms cubic-bezier(.2,.6,.2,1), box-shadow 120ms;
+}
+ul.tiles a:hover { transform: translate(-1px, -1px); box-shadow: var(--sh); }
+ul.tiles a:active { transform: translate(1px, 1px); box-shadow: none; }
+ul.tiles .name { font-weight: 700; letter-spacing: -0.01em; display: block; }
+ul.tiles .meta { color: var(--muted); font-size: 16px; margin-top: 2px; display: block; }
+ul.tiles .num { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 16px; }
+ul.tiles img.thumb {
+  float: right;
+  width: 160px; height: 120px;
+  object-fit: cover;
+  border-radius: var(--r-sm);
+  margin: 0 0 0 12px;
+}
+
+/* фото: hero на главной и фигура парка */
+figure.hero-photo, figure.park-photo { margin: 16px 0 24px; }
+figure.hero-photo img, figure.park-photo img, figure.strip-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: var(--r-lg);
+}
+figure.strip-photo { margin: 8px 0 16px; }
+figure.hero-photo figcaption, figure.park-photo figcaption, figure.strip-photo figcaption {
+  margin-top: 8px;
+  max-width: 75ch;
+  font-size: 16px;
+  color: var(--muted);
+}
+figure.hero-photo figcaption a, figure.park-photo figcaption a { color: var(--muted); }
+
+/* обычный список с hairline */
+ul.rows { list-style: none; margin: 0; padding: 0; }
+ul.rows li {
+  padding: 8px 6px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+ul.rows li:nth-child(odd) { background: var(--surface); border-radius: var(--r-sm); }
+ul.rows .right { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+ul.rows .offer { display: block; }
+ul.rows .offer small { display: block; color: var(--muted); font-size: 15px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 4px; }
+.btn {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 120ms cubic-bezier(.2,.6,.2,1), background-color 120ms;
+}
+.btn:hover { transform: translate(-1px, -1px); background: #2441d8; }
+.btn:active { transform: translate(1px, 1px); box-shadow: none; }
+.btn.ghost { background: var(--surface); color: var(--ink); }
+.btn.ghost:hover { background: var(--surface-2); }
+ul.rows a.near { display: flex; align-items: center; gap: 12px; width: 100%; text-decoration: none; color: var(--ink); }
+ul.rows a.near img { width: 160px; height: 120px; object-fit: cover; border-radius: var(--r-sm); flex: none; }
+ul.rows a.near .name { flex: 1; }
+ul.rows a.near:hover .name { text-decoration: underline; }
+
+/* вход частей: заголовок, затем абзац, затем блоки; при reduce — финальный кадр */
+@media (prefers-reduced-motion: no-preference) {
+  main > * {
+    animation: rise 260ms cubic-bezier(.2,.6,.2,1) both;
+  }
+  main > *:nth-child(2) { animation-delay: 40ms; }
+  main > *:nth-child(3) { animation-delay: 80ms; }
+  main > *:nth-child(4) { animation-delay: 120ms; }
+  main > *:nth-child(n+5) { animation-delay: 160ms; }
+  ul.tiles li {
+    animation: rise 240ms cubic-bezier(.2,.6,.2,1) both;
+  }
+  ul.tiles li:nth-child(2) { animation-delay: 30ms; }
+  ul.tiles li:nth-child(3) { animation-delay: 60ms; }
+  ul.tiles li:nth-child(4) { animation-delay: 90ms; }
+  ul.tiles li:nth-child(n+5) { animation-delay: 120ms; }
+  figure.hero-photo img, figure.strip-photo img { animation: settle 600ms cubic-bezier(.2,.6,.2,1) both; }
+  ul.tiles a, ul.tags a { transition: transform 120ms cubic-bezier(.2,.6,.2,1), box-shadow 120ms; }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes settle {
+  from { opacity: 0; transform: scale(1.015); }
+  to { opacity: 1; transform: none; }
+}
+
+footer.site {
+  padding-top: 16px;
+  padding-bottom: 28px;
+  color: var(--muted);
+  font-size: 16px;
+}
+footer.site a { color: var(--muted); text-decoration: none; }
+footer.site a:hover { color: var(--ink); text-decoration: underline; }
+
+@media (max-width: 480px) {
+  table.facts th { width: 44%; }
+  h2 { margin-top: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

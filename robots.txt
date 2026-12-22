@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Sitemap: https://shoruy.github.io/travel-affiliate-site/sitemap.xml
+Disallow: /search?
+Disallow: /*?print=
